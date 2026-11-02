@@ -23,6 +23,47 @@ app.secret_key = (
     or "hostelcare_dev_fallback_secret_key"
 )
 
+
+class VercelPathMiddleware:
+    """
+    WSGI middleware that restores the exact requested path on Vercel.
+    Vercel rewrites forward the original path via '__vercel_path=/$1'.
+    This middleware extracts that path and assigns it to WSGI's PATH_INFO,
+    ensuring that Flask's internal routing functions perfectly across all pages.
+    """
+
+    def __init__(self, wsgi_app):
+        self.wsgi_app = wsgi_app
+
+    def __call__(self, environ, start_response):
+        import urllib.parse
+
+        qs = environ.get("QUERY_STRING", "")
+        if "__vercel_path" in qs:
+            parsed = urllib.parse.parse_qs(qs, keep_blank_values=True)
+            target = parsed.pop("__vercel_path", [None])[0]
+            if target:
+                if not target.startswith("/"):
+                    target = "/" + target
+                while "//" in target:
+                    target = target.replace("//", "/")
+                environ["PATH_INFO"] = target
+
+            clean_params = []
+            for k, vals in parsed.items():
+                for v in vals:
+                    clean_params.append((k, v))
+            environ["QUERY_STRING"] = urllib.parse.urlencode(clean_params)
+
+        path_info = environ.get("PATH_INFO", "")
+        if path_info in ("/api/index", "/api/index/"):
+            environ["PATH_INFO"] = "/"
+
+        return self.wsgi_app(environ, start_response)
+
+
+app.wsgi_app = VercelPathMiddleware(app.wsgi_app)
+
 def get_database_path():
     """
     Returns the database path:
@@ -94,13 +135,6 @@ def get_db_connection():
 @app.route("/api/index/")
 def home():
     """Renders the home page with links to Student Login and Registration."""
-    if "debug" in request.args:
-        return {
-            "PATH_INFO": request.environ.get("PATH_INFO"),
-            "QUERY_STRING": request.environ.get("QUERY_STRING"),
-            "ARGS": dict(request.args),
-            "RAW_URI": request.environ.get("RAW_URI"),
-        }
     return render_template("index.html")
 
 
