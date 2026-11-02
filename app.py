@@ -90,6 +90,8 @@ def get_db_connection():
 
 
 @app.route("/")
+@app.route("/api/index")
+@app.route("/api/index/")
 def home():
     """Renders the home page with links to Student Login and Registration."""
     return render_template("index.html")
