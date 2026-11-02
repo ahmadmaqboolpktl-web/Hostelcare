@@ -94,6 +94,13 @@ def get_db_connection():
 @app.route("/api/index/")
 def home():
     """Renders the home page with links to Student Login and Registration."""
+    if "debug" in request.args:
+        return {
+            "PATH_INFO": request.environ.get("PATH_INFO"),
+            "QUERY_STRING": request.environ.get("QUERY_STRING"),
+            "ARGS": dict(request.args),
+            "RAW_URI": request.environ.get("RAW_URI"),
+        }
     return render_template("index.html")
 
 
