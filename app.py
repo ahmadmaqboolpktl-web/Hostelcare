@@ -94,6 +94,14 @@ def get_db_connection():
 @app.route("/api/index/")
 def home():
     """Renders the home page with links to Student Login and Registration."""
+    if request.args.get("debug") == "1":
+        return {
+            "PATH_INFO": request.environ.get("PATH_INFO"),
+            "RAW_URI": request.environ.get("RAW_URI"),
+            "REQUEST_URI": request.environ.get("REQUEST_URI"),
+            "HTTP_X_MATCHED_PATH": request.environ.get("HTTP_X_MATCHED_PATH"),
+            "headers": {k: v for k, v in request.headers.items() if "auth" not in k.lower() and "cookie" not in k.lower()}
+        }
     return render_template("index.html")
 
 
