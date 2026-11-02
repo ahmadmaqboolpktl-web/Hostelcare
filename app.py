@@ -887,17 +887,31 @@ def warden_logout():
 # ==========================================
 
 
+def _clean_credential(val):
+    """
+    Cleans an environment variable credential string:
+    - Strips whitespace
+    - Strips enclosing single or double quotes if entered with quotes in Render settings
+    """
+    if not val:
+        return ""
+    val = val.strip()
+    if len(val) >= 2 and ((val[0] == '"' and val[-1] == '"') or (val[0] == "'" and val[-1] == "'")):
+        val = val[1:-1].strip()
+    return val
+
+
 def get_configured_admin_credentials():
     """
     Reads ADMIN_USERNAME and ADMIN_PASSWORD dynamically from:
-    1. Current process environment variables ($env:ADMIN_USERNAME / $env:ADMIN_PASSWORD)
+    1. Current process environment variables ($env:ADMIN_USERNAME / $env:ADMIN_PASSWORD / Render)
     2. Local .env file (reloaded dynamically)
     3. Windows User / Machine environment variables (via winreg on Windows)
        so setting variables in another PowerShell window or User profile is recognised.
     """
     load_dotenv(override=True)
-    admin_user = os.environ.get("ADMIN_USERNAME", "").strip()
-    admin_pass = os.environ.get("ADMIN_PASSWORD", "").strip()
+    admin_user = _clean_credential(os.environ.get("ADMIN_USERNAME", ""))
+    admin_pass = _clean_credential(os.environ.get("ADMIN_PASSWORD", ""))
 
     if (not admin_user or not admin_pass) and os.name == "nt":
         try:
@@ -906,12 +920,12 @@ def get_configured_admin_credentials():
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Environment") as key:
                 if not admin_user:
                     try:
-                        admin_user = str(winreg.QueryValueEx(key, "ADMIN_USERNAME")[0]).strip()
+                        admin_user = _clean_credential(str(winreg.QueryValueEx(key, "ADMIN_USERNAME")[0]))
                     except FileNotFoundError:
                         pass
                 if not admin_pass:
                     try:
-                        admin_pass = str(winreg.QueryValueEx(key, "ADMIN_PASSWORD")[0]).strip()
+                        admin_pass = _clean_credential(str(winreg.QueryValueEx(key, "ADMIN_PASSWORD")[0]))
                     except FileNotFoundError:
                         pass
         except OSError:
@@ -939,12 +953,25 @@ def admin_login():
 
         if not admin_env_user or not admin_env_pass:
             flash(
-                "Admin credentials are not configured yet. Please set ADMIN_USERNAME and ADMIN_PASSWORD environment variables in PowerShell before logging in.",
+                "Admin credentials are not configured yet. Please configure ADMIN_USERNAME and ADMIN_PASSWORD in your environment variables before logging in.",
                 "error",
             )
             return render_template("admin_login.html")
 
-        if username == admin_env_user and password == admin_env_pass:
+        # Compare username case-insensitively and password securely
+        username_matches = (username.lower() == admin_env_user.lower())
+        password_matches = (password == admin_env_pass)
+
+        # Log authentication attempt diagnostics (without leaking actual passwords) to server logs
+        print(
+            f"[ADMIN_AUTH] Login attempt: user='{username}' | "
+            f"Configured: '{admin_env_user}' | "
+            f"UserMatch={username_matches} | "
+            f"PassMatch={password_matches}",
+            flush=True,
+        )
+
+        if username_matches and password_matches:
             session["admin_logged_in"] = True
             session["admin_username"] = admin_env_user
             flash(f"Welcome, Administrator ({admin_env_user})!", "success")
