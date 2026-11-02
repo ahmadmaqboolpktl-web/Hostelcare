@@ -115,20 +115,30 @@ def ensure_database_initialized():
         "SELECT name FROM sqlite_master WHERE type='table' AND name='Hostel';"
     ).fetchone()
 
-    # Ensure high-performance B-Tree indexes exist for sub-millisecond query execution
+    if table_check is None:
+        connection.close()
+        from init_db import create_database
+
+        create_database()
+        connection = sqlite3.connect(db_path)
+
+    # Ensure WAL mode and high-performance B-Tree indexes exist for sub-millisecond query execution
+    connection.execute("PRAGMA journal_mode = WAL;")
     connection.execute("CREATE INDEX IF NOT EXISTS idx_complaint_student ON Complaint (student_id);")
     connection.execute("CREATE INDEX IF NOT EXISTS idx_complaint_worker ON Complaint (worker_id);")
     connection.execute("CREATE INDEX IF NOT EXISTS idx_complaint_status ON Complaint (status);")
     connection.execute("CREATE INDEX IF NOT EXISTS idx_room_hostel ON Room (hostel_id);")
     connection.execute("CREATE INDEX IF NOT EXISTS idx_student_room ON Student (room_id);")
     connection.execute("CREATE INDEX IF NOT EXISTS idx_warden_hostel ON Warden (hostel_id);")
+
+    # Safely seed default sample students and initial complaints if not present
+    from init_db import seed_sample_students, seed_sample_complaints
+
+    seed_sample_students(connection)
+    seed_sample_complaints(connection)
+
     connection.commit()
     connection.close()
-
-    if table_check is None:
-        from init_db import create_database
-
-        create_database()
 
     _database_ready = True
 
@@ -142,18 +152,12 @@ def get_db_connection():
     Sets row_factory to sqlite3.Row so columns can be accessed by name.
     Configures SQLite PRAGMAs:
     - foreign_keys = ON: enforce referential integrity
-    - journal_mode = WAL: concurrent reads/writes without lock waits
     - synchronous = NORMAL: fast disk writes
-    - temp_store = MEMORY: memory-backed temp index sorting
-    - cache_size = -32000: 32MB RAM page cache
     """
     connection = sqlite3.connect(get_database_path(), timeout=10.0)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON;")
-    connection.execute("PRAGMA journal_mode = WAL;")
     connection.execute("PRAGMA synchronous = NORMAL;")
-    connection.execute("PRAGMA temp_store = MEMORY;")
-    connection.execute("PRAGMA cache_size = -32000;")
     return connection
 
 
@@ -255,7 +259,7 @@ def student_register():
             room_id = cursor.lastrowid
 
         # 6. Hash the password securely so plain text is never stored in the database
-        password_hash = generate_password_hash(password)
+        password_hash = generate_password_hash(password, method="pbkdf2:sha256:50000")
 
         # 7. Insert the new student using the room_id and a parameterized SQL query
         try:
@@ -1131,14 +1135,23 @@ def admin_dashboard():
 
     connection = get_db_connection()
 
-    # Fetch read-only counts from existing tables for the dashboard overview cards
+    # Fetch read-only counts from existing tables for the dashboard overview cards in a single consolidated query
+    counts_row = connection.execute("""
+        SELECT
+            (SELECT COUNT(*) FROM Hostel),
+            (SELECT COUNT(*) FROM Room),
+            (SELECT COUNT(*) FROM Student),
+            (SELECT COUNT(*) FROM Warden),
+            (SELECT COUNT(*) FROM Worker),
+            (SELECT COUNT(*) FROM Complaint);
+    """).fetchone()
     counts = {
-        "hostels": connection.execute("SELECT COUNT(*) FROM Hostel;").fetchone()[0],
-        "rooms": connection.execute("SELECT COUNT(*) FROM Room;").fetchone()[0],
-        "students": connection.execute("SELECT COUNT(*) FROM Student;").fetchone()[0],
-        "wardens": connection.execute("SELECT COUNT(*) FROM Warden;").fetchone()[0],
-        "workers": connection.execute("SELECT COUNT(*) FROM Worker;").fetchone()[0],
-        "complaints": connection.execute("SELECT COUNT(*) FROM Complaint;").fetchone()[0],
+        "hostels": counts_row[0],
+        "rooms": counts_row[1],
+        "students": counts_row[2],
+        "wardens": counts_row[3],
+        "workers": counts_row[4],
+        "complaints": counts_row[5],
     }
 
     # 1. Fetch all hostels along with dependent Room and Warden counts
@@ -1178,17 +1191,18 @@ def admin_dashboard():
     worker_query += " ORDER BY Worker.worker_id ASC;"
     workers = connection.execute(worker_query, tuple(worker_params)).fetchall()
 
-    # 3. Build Complaint Categories list with usage counts from Complaint.category, plus optional search
+    # 3. Build Complaint Categories list with usage counts from Complaint.category using a single grouped query
     search_category = request.args.get("search_category", "").strip()
-    category_items = []
-    for cat in COMPLAINT_CATEGORIES:
-        if search_category and search_category.lower() not in cat.lower():
-            continue
-        usage_count = connection.execute(
-            "SELECT COUNT(*) FROM Complaint WHERE LOWER(category) = LOWER(?);",
-            (cat,),
-        ).fetchone()[0]
-        category_items.append({"name": cat, "complaint_count": usage_count})
+    cat_counts = dict(
+        connection.execute(
+            "SELECT LOWER(category), COUNT(*) FROM Complaint GROUP BY LOWER(category);"
+        ).fetchall()
+    )
+    category_items = [
+        {"name": cat, "complaint_count": cat_counts.get(cat.lower(), 0)}
+        for cat in COMPLAINT_CATEGORIES
+        if not search_category or search_category.lower() in cat.lower()
+    ]
 
     # 4. Fetch registered wardens joined with Hostel
     search_warden = request.args.get("search_warden", "").strip()

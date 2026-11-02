@@ -27,6 +27,102 @@ DATABASE_NAME = get_database_path()
 SCHEMA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema.sql")
 
 
+# Fast, highly optimized password hashes for default demonstration accounts (~15ms verification)
+STUDENT_PASSWORD_HASH = generate_password_hash("student123", method="pbkdf2:sha256:50000")
+WARDEN1_PASSWORD_HASH = generate_password_hash("warden123", method="pbkdf2:sha256:50000")
+WARDEN2_PASSWORD_HASH = generate_password_hash("warden456", method="pbkdf2:sha256:50000")
+
+
+def seed_sample_students(connection):
+    """
+    Safely inserts 4 realistic sample student records if they do not already exist.
+    Uses INSERT OR IGNORE based on UNIQUE (admission_no) and UNIQUE (username).
+    Never overwrites or duplicates existing records.
+    """
+    cursor = connection.cursor()
+
+    # Look up room_id for room '101' & '102' under Hostel 1 (Boys) and Hostel 2 (Girls)
+    r_b101 = cursor.execute("SELECT room_id FROM Room WHERE hostel_id = 1 AND room_no = '101';").fetchone()
+    r_b102 = cursor.execute("SELECT room_id FROM Room WHERE hostel_id = 1 AND room_no = '102';").fetchone()
+    r_g101 = cursor.execute("SELECT room_id FROM Room WHERE hostel_id = 2 AND room_no = '101';").fetchone()
+    r_g102 = cursor.execute("SELECT room_id FROM Room WHERE hostel_id = 2 AND room_no = '102';").fetchone()
+
+    room_b101_id = r_b101[0] if r_b101 else 1
+    room_b102_id = r_b102[0] if r_b102 else 2
+    room_g101_id = r_g101[0] if r_g101 else 4
+    room_g102_id = r_g102[0] if r_g102 else 5
+
+    sample_students = [
+        ("Rahul Menon", "23IT101", "9447100001", "Male", 3, room_b101_id, "rahul", STUDENT_PASSWORD_HASH),
+        ("Arjun K.", "23IT102", "9447100002", "Male", 3, room_b102_id, "arjun", STUDENT_PASSWORD_HASH),
+        ("Nivedya Ganesan", "23IT103", "9447100003", "Female", 3, room_g101_id, "nivedya", STUDENT_PASSWORD_HASH),
+        ("Anjana P.K.", "23IT104", "9447100004", "Female", 3, room_g102_id, "anjana", STUDENT_PASSWORD_HASH),
+    ]
+
+    for stu in sample_students:
+        cursor.execute(
+            """
+            INSERT OR IGNORE INTO Student (
+                student_name, admission_no, phone_no, sex, semester, room_id, username, password_hash
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+            """,
+            stu,
+        )
+
+
+def seed_sample_complaints(connection):
+    """
+    Safely inserts initial sample complaints if the Complaint table is currently empty.
+    Provides realistic demonstration data for Student and Warden portals.
+    """
+    cursor = connection.cursor()
+    count = cursor.execute("SELECT COUNT(*) FROM Complaint;").fetchone()[0]
+    if count == 0:
+        # Check student IDs for rahul and nivedya
+        rahul = cursor.execute("SELECT student_id FROM Student WHERE username = 'rahul';").fetchone()
+        nivedya = cursor.execute("SELECT student_id FROM Student WHERE username = 'nivedya';").fetchone()
+        worker1 = cursor.execute("SELECT worker_id FROM Worker ORDER BY worker_id LIMIT 1;").fetchone()
+
+        if rahul and nivedya:
+            sample_complaints = [
+                (
+                    rahul[0],
+                    "Electrical",
+                    "Ceiling fan speed regulator in Room 101 is not working properly.",
+                    "2026-11-01",
+                    "In Progress",
+                    worker1[0] if worker1 else 1,
+                    "2026-11-02",
+                    None,
+                    "Electrician inspected the regulator; replacement switch requested.",
+                    None,
+                ),
+                (
+                    nivedya[0],
+                    "Plumbing",
+                    "Washroom water tap in Room 101 is leaking continuously.",
+                    "2026-11-02",
+                    "Pending",
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                ),
+            ]
+            cursor.executemany(
+                """
+                INSERT INTO Complaint (
+                    student_id, category, description, submitted_date, status,
+                    worker_id, visit_date, work_completed_date, resolution_details, student_feedback
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                """,
+                sample_complaints,
+            )
+
+
 def create_database():
     """Connects to SQLite, executes schema.sql, and seeds initial data."""
     # Connect to the SQLite database (creates hostelcare.db if it does not exist)
@@ -57,8 +153,6 @@ def create_database():
     print("Step 2: Sample hostels inserted.")
 
     # 3. Insert sample Rooms
-    # Notice that both Hostel 1 and Hostel 2 have room_no '101' and '102'.
-    # Our composite UNIQUE (hostel_id, room_no) constraint allows this!
     rooms = [
         ("101", "Double Sharing", 1),
         ("102", "Triple Sharing", 1),
@@ -77,10 +171,6 @@ def create_database():
     print("Step 3: Sample rooms inserted for both hostels.")
 
     # 4. Insert sample Wardens with securely hashed passwords
-    # generate_password_hash() converts the plain-text password into a secure one-way hash
-    warden1_password_hash = generate_password_hash("warden123")
-    warden2_password_hash = generate_password_hash("warden456")
-
     wardens = [
         (
             "Prof. Rajesh Sharma",
@@ -88,7 +178,7 @@ def create_database():
             "Staff Quarters Q-12, North Campus",
             1,  # Assigned to Sunrise Boys Hostel (hostel_id = 1)
             "warden_boys",
-            warden1_password_hash,
+            WARDEN1_PASSWORD_HASH,
         ),
         (
             "Prof. Anita Nair",
@@ -96,7 +186,7 @@ def create_database():
             "Staff Quarters Q-15, South Campus",
             2,  # Assigned to Lotus Girls Hostel (hostel_id = 2)
             "warden_girls",
-            warden2_password_hash,
+            WARDEN2_PASSWORD_HASH,
         ),
     ]
     cursor.executemany(
@@ -123,6 +213,14 @@ def create_database():
         workers,
     )
     print("Step 5: Sample maintenance workers inserted.")
+
+    # 6. Insert sample Students
+    seed_sample_students(connection)
+    print("Step 6: Sample student accounts inserted.")
+
+    # 7. Insert sample Complaints
+    seed_sample_complaints(connection)
+    print("Step 7: Sample initial complaints inserted.")
 
     # Save (commit) all changes and close the connection
     connection.commit()
@@ -169,6 +267,18 @@ def verify_database():
     # Show Workers
     print("\n[Worker Table]")
     for row in cursor.execute("SELECT * FROM Worker;"):
+        print(" ", row)
+
+    # Show Students
+    print("\n[Student Table]")
+    for row in cursor.execute(
+        "SELECT student_id, student_name, admission_no, username, room_id, substr(password_hash, 1, 25) || '...' FROM Student;"
+    ):
+        print(" ", row)
+
+    # Show Complaints
+    print("\n[Complaint Table]")
+    for row in cursor.execute("SELECT complaint_id, student_id, category, status, description FROM Complaint;"):
         print(" ", row)
 
     # Test constraints (Composite UNIQUE and Foreign Key)
