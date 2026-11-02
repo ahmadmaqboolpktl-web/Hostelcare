@@ -1,0 +1,456 @@
+{% extends "base.html" %}
+
+{% block content %}
+{# Calculate summary counts using the existing complaints list passed to the template #}
+{% set ns = namespace(total=complaints|length, pending=0, in_progress=0, resolved=0) %}
+{% for c in complaints %}
+    {% if c['status'] == 'Resolved' %}
+        {% set ns.resolved = ns.resolved + 1 %}
+    {% elif c['status'] in ['Submitted', 'Reopened'] %}
+        {% set ns.pending = ns.pending + 1 %}
+    {% else %}
+        {% set ns.in_progress = ns.in_progress + 1 %}
+    {% endif %}
+{% endfor %}
+
+{% set current_page = active_page|default('dashboard') %}
+
+<div class="dashboard-shell">
+    <!-- 1. LEFT SIDEBAR (Consistent Across All Warden Pages) -->
+    <aside class="dashboard-sidebar">
+        <div class="sidebar-brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10.5L12 3l9 7.5"></path>
+                <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+                <path d="M9.5 21v-6h5v6"></path>
+            </svg>
+            <span>HostelCare</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="/warden/dashboard" class="sidebar-link {% if current_page == 'dashboard' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1V9.5z"></path>
+                </svg>
+                <span>Dashboard</span>
+            </a>
+
+            <a href="/warden/complaints" class="sidebar-link {% if current_page == 'complaints' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+                    <line x1="8" y1="8" x2="16" y2="8"></line>
+                    <line x1="8" y1="12" x2="16" y2="12"></line>
+                    <line x1="8" y1="16" x2="13" y2="16"></line>
+                </svg>
+                <span>Complaint Management</span>
+            </a>
+
+            <a href="/warden/pending" class="sidebar-link {% if current_page == 'pending' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span>Pending Complaints</span>
+            </a>
+
+            <a href="/warden/workers" class="sidebar-link {% if current_page == 'workers' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+                <span>Worker Management</span>
+            </a>
+
+            <a href="/warden/profile" class="sidebar-link {% if current_page == 'profile' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <span>Profile</span>
+            </a>
+
+            <a href="{{ url_for('warden_logout') }}" class="sidebar-link sidebar-link-logout">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+                <span>Logout</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- MAIN CONTENT COLUMN -->
+    <div class="dashboard-main">
+        <!-- 2. DASHBOARD HEADER -->
+        <div class="warden-hero-banner">
+            <div>
+                <div class="warden-hero-hostel">{{ warden['hostel_name'] }} &bull; {{ warden['location'] }}</div>
+                <h1>Welcome, {{ warden['warden_name'] }} 👋</h1>
+                <p>Manage hostel maintenance requests.</p>
+            </div>
+            <div class="warden-avatar-badge" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <path d="M9 12l2 2 4-4"></path>
+                </svg>
+            </div>
+        </div>
+
+        {% if current_page == 'dashboard' %}
+        <!-- PAGE 1: WARDEN DASHBOARD OVERVIEW -->
+        <div class="summary-grid">
+            <!-- Card 1: Total Complaints -->
+            <div class="summary-card pastel-pink">
+                <div class="summary-card-top">
+                    <div class="summary-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+                            <line x1="8" y1="8" x2="16" y2="8"></line>
+                            <line x1="8" y1="12" x2="16" y2="12"></line>
+                            <line x1="8" y1="16" x2="12" y2="16"></line>
+                        </svg>
+                    </div>
+                    <div class="summary-value">{{ ns.total }}</div>
+                </div>
+                <div class="summary-label">Total Complaints</div>
+            </div>
+
+            <!-- Card 2: Pending Complaints -->
+            <div class="summary-card pastel-peach">
+                <div class="summary-card-top">
+                    <div class="summary-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                    </div>
+                    <div class="summary-value">{{ ns.pending }}</div>
+                </div>
+                <div class="summary-label">Pending Complaints</div>
+            </div>
+
+            <!-- Card 3: In Progress -->
+            <div class="summary-card pastel-sky">
+                <div class="summary-card-top">
+                    <div class="summary-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                        </svg>
+                    </div>
+                    <div class="summary-value">{{ ns.in_progress }}</div>
+                </div>
+                <div class="summary-label">In Progress</div>
+            </div>
+
+            <!-- Card 4: Resolved -->
+            <div class="summary-card pastel-mint">
+                <div class="summary-card-top">
+                    <div class="summary-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                    </div>
+                    <div class="summary-value">{{ ns.resolved }}</div>
+                </div>
+                <div class="summary-label">Resolved</div>
+            </div>
+        </div>
+
+        <div class="section-card">
+            <h2 class="section-title">Warden Quick Actions</h2>
+            <div class="profile-grid">
+                <div class="profile-item">
+                    <div class="profile-item-label">All Hostel Requests</div>
+                    <div class="profile-item-value">{{ ns.total }} Total Complaints</div>
+                    <div style="margin-top: 10px;">
+                        <a href="/warden/complaints" class="btn" style="display: inline-block;">Open Complaint Management</a>
+                    </div>
+                </div>
+
+                <div class="profile-item">
+                    <div class="profile-item-label">Needs Attention</div>
+                    <div class="profile-item-value">{{ ns.pending }} Pending / Reopened</div>
+                    <div style="margin-top: 10px;">
+                        <a href="/warden/pending" class="btn btn-secondary" style="display: inline-block;">View Pending Complaints</a>
+                    </div>
+                </div>
+
+                <div class="profile-item">
+                    <div class="profile-item-label">Maintenance Staff</div>
+                    <div class="profile-item-value">{{ workers|length }} Available Workers</div>
+                    <div style="margin-top: 10px;">
+                        <a href="/warden/workers" class="btn btn-secondary" style="display: inline-block;">View Worker Directory</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% elif current_page in ['complaints', 'pending'] %}
+        <!-- PAGE 2 & 3: COMPLAINT MANAGEMENT / PENDING COMPLAINTS SECTION -->
+        <div id="all-complaints" class="section-card">
+            <h2 class="section-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b3ec8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+                    <line x1="8" y1="8" x2="16" y2="8"></line>
+                    <line x1="8" y1="12" x2="16" y2="12"></line>
+                    <line x1="8" y1="16" x2="13" y2="16"></line>
+                </svg>
+                <span>
+                    {% if current_page == 'pending' %}
+                        Pending Complaints for {{ warden['hostel_name'] }}
+                    {% else %}
+                        Complaints for {{ warden['hostel_name'] }}
+                    {% endif %}
+                </span>
+            </h2>
+
+            {% set ns_shown = namespace(count=0) %}
+            {% if complaints %}
+                <div class="complaint-list">
+                    {% for complaint in complaints %}
+                        {% if current_page == 'complaints' or (current_page == 'pending' and complaint['status'] != 'Resolved') %}
+                            {% set ns_shown.count = ns_shown.count + 1 %}
+                            <div class="complaint-item">
+                                <div class="complaint-item-top">
+                                    <div class="complaint-main-info">
+                                        <div class="category-badge-icon" aria-hidden="true">
+                                            {% if complaint['category'] == 'Electrical' %}
+                                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                                                </svg>
+                                            {% elif complaint['category'] == 'Plumbing' %}
+                                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                                                </svg>
+                                            {% elif complaint['category'] == 'Internet' %}
+                                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                                                    <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                                                    <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                                                    <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                                                </svg>
+                                            {% else %}
+                                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                                                </svg>
+                                            {% endif %}
+                                        </div>
+
+                                        <div>
+                                            <p class="complaint-title">{{ complaint['description'] }}</p>
+                                            <p class="complaint-meta">
+                                                Complaint #{{ complaint['complaint_id'] }} &bull;
+                                                Category: <strong>{{ complaint['category'] }}</strong> &bull;
+                                                Submitted: {{ complaint['submitted_date'] }}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {% if complaint['status'] == 'Resolved' %}
+                                        <span class="status-pill status-resolved">{{ complaint['status'] }}</span>
+                                    {% elif complaint['status'] == 'Awaiting Student Confirmation' %}
+                                        <span class="status-pill status-awaiting">{{ complaint['status'] }}</span>
+                                    {% elif complaint['status'] == 'Reopened' %}
+                                        <span class="status-pill status-reopened">{{ complaint['status'] }}</span>
+                                    {% elif complaint['status'] in ['Noticed', 'Worker Assigned', 'Visit Scheduled', 'Work Completed'] %}
+                                        <span class="status-pill status-progress">{{ complaint['status'] }}</span>
+                                    {% else %}
+                                        <span class="status-pill status-submitted">{{ complaint['status'] }}</span>
+                                    {% endif %}
+                                </div>
+
+                                <div class="warden-student-strip">
+                                    <span><strong>Student:</strong> {{ complaint['student_name'] }}</span>
+                                    <span><strong>Admission No:</strong> {{ complaint['admission_no'] }}</span>
+                                    <span><strong>Room:</strong> {{ complaint['hostel_name'] }} - Room {{ complaint['room_no'] }}</span>
+                                    <span><strong>Phone:</strong> {{ complaint['phone_no'] }}</span>
+                                </div>
+
+                                <div class="complaint-details-row">
+                                    <span class="detail-chip">
+                                        <strong>Assigned Worker:</strong>
+                                        {% if complaint['worker_name'] %}
+                                            {{ complaint['worker_name'] }} ({{ complaint['worker_phone'] }})
+                                        {% else %}
+                                            Not Assigned
+                                        {% endif %}
+                                    </span>
+
+                                    <span class="detail-chip">
+                                        <strong>Visit Date:</strong> {{ complaint['visit_date'] or 'Not Scheduled' }}
+                                    </span>
+
+                                    <span class="detail-chip">
+                                        <strong>Completed Date:</strong> {{ complaint['work_completed_date'] or 'Pending' }}
+                                    </span>
+
+                                    {% if complaint['resolution_details'] %}
+                                        <span class="detail-chip">
+                                            <strong>Resolution:</strong> {{ complaint['resolution_details'] }}
+                                        </span>
+                                    {% endif %}
+
+                                    {% if complaint['student_feedback'] %}
+                                        <span class="detail-chip">
+                                            <strong>Student Feedback:</strong> {{ complaint['student_feedback'] }}
+                                        </span>
+                                    {% endif %}
+                                </div>
+
+                                <div class="warden-actions-area">
+                                    {% if complaint['status'] == 'Submitted' %}
+                                        <form method="POST" action="{{ url_for('warden_mark_noticed', complaint_id=complaint['complaint_id']) }}">
+                                            <button type="submit" class="btn btn-secondary">Mark as Noticed</button>
+                                        </form>
+                                    {% endif %}
+
+                                    {% if complaint['status'] in ['Submitted', 'Noticed', 'Worker Assigned', 'Visit Scheduled', 'Reopened'] %}
+                                        <div class="warden-action-panel">
+                                            <div class="warden-action-title">Assign Maintenance Worker &amp; Schedule Visit</div>
+                                            <form method="POST" action="{{ url_for('warden_assign_worker', complaint_id=complaint['complaint_id']) }}" class="warden-form-row">
+                                                <div>
+                                                    <label for="worker_{{ complaint['complaint_id'] }}">Select Worker</label>
+                                                    <select id="worker_{{ complaint['complaint_id'] }}" name="worker_id" required>
+                                                        <option value="">-- Select Worker --</option>
+                                                        {% for worker in workers %}
+                                                            <option value="{{ worker['worker_id'] }}" {% if complaint['worker_id'] == worker['worker_id'] %}selected{% endif %}>
+                                                                {{ worker['worker_name'] }} ({{ worker['phone_no'] }})
+                                                            </option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+
+                                                <div>
+                                                    <label for="visit_date_{{ complaint['complaint_id'] }}">Visit Date</label>
+                                                    <input type="date" id="visit_date_{{ complaint['complaint_id'] }}" name="visit_date" value="{{ complaint['visit_date'] or '' }}">
+                                                </div>
+
+                                                <div>
+                                                    <button type="submit" class="btn">Save Worker / Visit Date</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    {% endif %}
+
+                                    {% if complaint['status'] in ['Worker Assigned', 'Visit Scheduled', 'Reopened'] %}
+                                        <div class="warden-action-panel">
+                                            <div class="warden-action-title">Record Work Completion</div>
+                                            <form method="POST" action="{{ url_for('warden_complete_work', complaint_id=complaint['complaint_id']) }}" class="warden-complete-grid">
+                                                <div>
+                                                    <label for="comp_date_{{ complaint['complaint_id'] }}">Completion Date</label>
+                                                    <input type="date" id="comp_date_{{ complaint['complaint_id'] }}" name="work_completed_date" value="{{ complaint['work_completed_date'] or '' }}">
+                                                </div>
+
+                                                <div>
+                                                    <label for="res_{{ complaint['complaint_id'] }}">Resolution Details</label>
+                                                    <input type="text" id="res_{{ complaint['complaint_id'] }}" name="resolution_details" value="{{ complaint['resolution_details'] or '' }}" required placeholder="Describe the maintenance work completed...">
+                                                </div>
+
+                                                <div>
+                                                    <button type="submit" class="btn">Mark Work Completed</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    {% elif complaint['status'] == 'Awaiting Student Confirmation' %}
+                                        <div class="warden-status-note">
+                                            Work marked complete. Waiting for student to confirm Solved or Not Solved.
+                                        </div>
+                                    {% elif complaint['status'] == 'Resolved' %}
+                                        <div class="warden-status-note" style="background-color: #dcfce7; color: #166534;">
+                                            Verified &amp; Resolved by Student.
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                {% if ns_shown.count == 0 %}
+                    <p style="color: #6b618b; margin: 0;">No pending complaints found for {{ warden['hostel_name'] }}.</p>
+                {% endif %}
+            {% else %}
+                <p style="color: #6b618b; margin: 0;">No complaints have been submitted for {{ warden['hostel_name'] }} yet.</p>
+            {% endif %}
+        </div>
+
+        {% elif current_page == 'workers' %}
+        <!-- PAGE 4: WORKER MANAGEMENT DIRECTORY SECTION -->
+        <div id="worker-management" class="section-card">
+            <h2 class="section-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b3ec8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+                <span>Available Maintenance Workers</span>
+            </h2>
+
+            <div class="worker-grid">
+                {% for worker in workers %}
+                    <div class="worker-card">
+                        <div class="worker-card-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="profile-item-value">{{ worker['worker_name'] }}</div>
+                            <div class="profile-item-label" style="margin-bottom: 0;">Phone: {{ worker['phone_no'] }} &bull; Worker ID #{{ worker['worker_id'] }}</div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% elif current_page == 'profile' %}
+        <!-- PAGE 5: WARDEN PROFILE SECTION -->
+        <div id="warden-profile" class="section-card">
+            <h2 class="section-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b3ec8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <span>Warden Profile</span>
+            </h2>
+
+            <div class="profile-grid">
+                <div class="profile-item">
+                    <div class="profile-item-label">Warden Name</div>
+                    <div class="profile-item-value">{{ warden['warden_name'] }}</div>
+                </div>
+
+                <div class="profile-item">
+                    <div class="profile-item-label">Username</div>
+                    <div class="profile-item-value">{{ warden['username'] }}</div>
+                </div>
+
+                <div class="profile-item">
+                    <div class="profile-item-label">Phone Number</div>
+                    <div class="profile-item-value">{{ warden['phone_no'] }}</div>
+                </div>
+
+                <div class="profile-item">
+                    <div class="profile-item-label">Assigned Hostel</div>
+                    <div class="profile-item-value">{{ warden['hostel_name'] }}</div>
+                </div>
+
+                <div class="profile-item">
+                    <div class="profile-item-label">Hostel Location</div>
+                    <div class="profile-item-value">{{ warden['location'] }}</div>
+                </div>
+
+                <div class="profile-item">
+                    <div class="profile-item-label">Address</div>
+                    <div class="profile-item-value">{{ warden['address'] }}</div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,883 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-shell">
+    <!-- 1. LEFT SIDEBAR (Consistent Across All Admin Pages) -->
+    <aside class="dashboard-sidebar">
+        <div class="sidebar-brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10.5L12 3l9 7.5"></path>
+                <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+                <path d="M9.5 21v-6h5v6"></path>
+            </svg>
+            <span>HostelCare</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="/admin/dashboard" class="sidebar-link {% if active_page == 'dashboard' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1V9.5z"></path>
+                </svg>
+                <span>Dashboard</span>
+            </a>
+
+            <a href="/admin/hostels" class="sidebar-link {% if active_page == 'hostels' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+                    <line x1="9" y1="6" x2="9.01" y2="6"></line>
+                    <line x1="15" y1="6" x2="15.01" y2="6"></line>
+                    <line x1="9" y1="10" x2="9.01" y2="10"></line>
+                    <line x1="15" y1="10" x2="15.01" y2="10"></line>
+                    <path d="M9 22v-4h6v4"></path>
+                </svg>
+                <span>Hostel Management</span>
+            </a>
+
+            <a href="/admin/workers" class="sidebar-link {% if active_page == 'workers' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                </svg>
+                <span>Worker Management</span>
+            </a>
+
+            <a href="/admin/categories" class="sidebar-link {% if active_page == 'categories' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                    <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                </svg>
+                <span>Complaint Categories</span>
+            </a>
+
+            <a href="/admin/wardens" class="sidebar-link {% if active_page == 'wardens' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <path d="M9 12l2 2 4-4"></path>
+                </svg>
+                <span>Warden Management</span>
+            </a>
+
+            <a href="/admin/students" class="sidebar-link {% if active_page == 'students' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M22 10L12 5 2 10l10 5 10-5z"></path>
+                    <path d="M6 12.5V17c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"></path>
+                </svg>
+                <span>Student Management</span>
+            </a>
+
+            <a href="{{ url_for('admin_logout') }}" class="sidebar-link sidebar-link-logout">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+                <span>Logout</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- MAIN CONTENT COLUMN -->
+    <div class="dashboard-main">
+        <!-- 2. ADMIN HERO HEADER -->
+        <div class="warden-hero-banner">
+            <div>
+                <div class="warden-hero-hostel">System Administration Portal</div>
+                <h1>Welcome, {{ admin_username }} 👋</h1>
+                <p>Central administration for hostels, maintenance staff, complaint categories, wardens, and students.</p>
+            </div>
+            <div class="warden-avatar-badge" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+            </div>
+        </div>
+
+        {% if active_page == 'dashboard' %}
+        <!-- PAGE 1: DASHBOARD OVERVIEW -->
+        <div class="summary-grid">
+            <div class="summary-card pastel-lavender">
+                <div class="summary-card-top">
+                    <div class="summary-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+                            <path d="M9 22v-4h6v4"></path>
+                        </svg>
+                    </div>
+                    <div class="summary-value">{{ counts['hostels'] }}</div>
+                </div>
+                <div class="summary-label">Total Hostels</div>
+            </div>
+
+            <div class="summary-card pastel-sky">
+                <div class="summary-card-top">
+                    <div class="summary-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                    </div>
+                    <div class="summary-value">{{ counts['wardens'] }}</div>
+                </div>
+                <div class="summary-label">Registered Wardens</div>
+            </div>
+
+            <div class="summary-card pastel-peach">
+                <div class="summary-card-top">
+                    <div class="summary-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 10L12 5 2 10l10 5 10-5z"></path>
+                            <path d="M6 12.5V17c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"></path>
+                        </svg>
+                    </div>
+                    <div class="summary-value">{{ counts['students'] }}</div>
+                </div>
+                <div class="summary-label">Registered Students</div>
+            </div>
+
+            <div class="summary-card pastel-mint">
+                <div class="summary-card-top">
+                    <div class="summary-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                        </svg>
+                    </div>
+                    <div class="summary-value">{{ counts['workers'] }}</div>
+                </div>
+                <div class="summary-label">Maintenance Workers</div>
+            </div>
+        </div>
+
+        <div class="section-card">
+            <h2 class="section-title">Admin Quick Navigation</h2>
+            <div class="profile-grid">
+                <div class="profile-item">
+                    <div class="profile-item-label">Hostels Configured</div>
+                    <div class="profile-item-value">{{ counts['hostels'] }} Hostels ({{ counts['rooms'] }} Rooms)</div>
+                    <div style="margin-top: 10px;">
+                        <a href="/admin/hostels" class="btn btn-secondary" style="display: inline-block;">Open Hostel Management</a>
+                    </div>
+                </div>
+
+                <div class="profile-item">
+                    <div class="profile-item-label">Maintenance Staff</div>
+                    <div class="profile-item-value">{{ counts['workers'] }} Workers</div>
+                    <div style="margin-top: 10px;">
+                        <a href="/admin/workers" class="btn btn-secondary" style="display: inline-block;">Open Worker Management</a>
+                    </div>
+                </div>
+
+                <div class="profile-item">
+                    <div class="profile-item-label">Complaint Categories</div>
+                    <div class="profile-item-value">{{ categories|length }} Active Categories</div>
+                    <div style="margin-top: 10px;">
+                        <a href="/admin/categories" class="btn btn-secondary" style="display: inline-block;">Open Categories</a>
+                    </div>
+                </div>
+
+                <div class="profile-item">
+                    <div class="profile-item-label">Hostel Wardens</div>
+                    <div class="profile-item-value">{{ counts['wardens'] }} Registered Wardens</div>
+                    <div style="margin-top: 10px;">
+                        <a href="/admin/wardens" class="btn btn-secondary" style="display: inline-block;">Open Warden Management</a>
+                    </div>
+                </div>
+
+                <div class="profile-item">
+                    <div class="profile-item-label">Hostel Residents</div>
+                    <div class="profile-item-value">{{ counts['students'] }} Registered Students</div>
+                    <div style="margin-top: 10px;">
+                        <a href="/admin/students" class="btn btn-secondary" style="display: inline-block;">Open Student Management</a>
+                    </div>
+                </div>
+
+                <div class="profile-item">
+                    <div class="profile-item-label">Total Complaints Logged</div>
+                    <div class="profile-item-value">{{ counts['complaints'] }} Complaints</div>
+                </div>
+            </div>
+        </div>
+
+        {% elif active_page == 'hostels' %}
+        <!-- PAGE 2: HOSTEL MANAGEMENT SECTION -->
+        <div id="hostel-management" class="section-card">
+            <h2 class="section-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b3ec8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+                    <path d="M9 22v-4h6v4"></path>
+                </svg>
+                Hostel Management
+            </h2>
+
+            <!-- Add New Hostel Form Card -->
+            <div class="admin-subcard">
+                <div class="admin-subcard-title">+ Add New Hostel</div>
+                <form method="POST" action="{{ url_for('admin_add_hostel') }}">
+                    <div class="admin-hostel-grid">
+                        <div>
+                            <label for="new_hostel_name">Hostel Name</label>
+                            <input type="text" id="new_hostel_name" name="hostel_name" required placeholder="e.g., Kaveri Girls Hostel">
+                        </div>
+
+                        <div>
+                            <label for="new_hostel_location">Location</label>
+                            <input type="text" id="new_hostel_location" name="location" required placeholder="e.g., East Campus">
+                        </div>
+
+                        <div>
+                            <label for="new_hostel_address">Address</label>
+                            <input type="text" id="new_hostel_address" name="address" required placeholder="e.g., Block C, Main Avenue">
+                        </div>
+
+                        <div>
+                            <label for="new_hostel_type">Hostel Type</label>
+                            <select id="new_hostel_type" name="hostel_type" required>
+                                <option value="">-- Select Type --</option>
+                                <option value="Boys">Boys</option>
+                                <option value="Girls">Girls</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 14px;">
+                        <button type="submit" class="btn">Add New Hostel</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Existing Hostels List -->
+            {% if hostels %}
+                <div class="complaint-list">
+                    {% for hostel in hostels %}
+                        <div class="complaint-item">
+                            <div class="complaint-item-top">
+                                <div class="complaint-main-info">
+                                    <div class="category-badge-icon" aria-hidden="true">
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M3 10.5L12 3l9 7.5"></path>
+                                            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+                                            <path d="M9.5 21v-6h5v6"></path>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <p class="complaint-title">{{ hostel['hostel_name'] }}</p>
+                                        <p class="complaint-meta">
+                                            Hostel #{{ hostel['hostel_id'] }} &bull;
+                                            Location: <strong>{{ hostel['location'] }}</strong> &bull;
+                                            Address: {{ hostel['address'] }}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {% if hostel['hostel_type'] == 'Boys' %}
+                                    <span class="status-pill status-progress">Boys Hostel</span>
+                                {% else %}
+                                    <span class="status-pill status-submitted">Girls Hostel</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="complaint-details-row">
+                                <span class="detail-chip">
+                                    <strong>Associated Rooms:</strong> {{ hostel['room_count'] }}
+                                </span>
+                                <span class="detail-chip">
+                                    <strong>Assigned Wardens:</strong> {{ hostel['warden_count'] }}
+                                </span>
+                            </div>
+
+                            <div class="admin-edit-row">
+                                <form method="POST" action="{{ url_for('admin_edit_hostel', hostel_id=hostel['hostel_id']) }}" class="admin-edit-form">
+                                    <div>
+                                        <label for="edit_name_{{ hostel['hostel_id'] }}">Hostel Name</label>
+                                        <input type="text" id="edit_name_{{ hostel['hostel_id'] }}" name="hostel_name" value="{{ hostel['hostel_name'] }}" required>
+                                    </div>
+
+                                    <div>
+                                        <label for="edit_loc_{{ hostel['hostel_id'] }}">Location</label>
+                                        <input type="text" id="edit_loc_{{ hostel['hostel_id'] }}" name="location" value="{{ hostel['location'] }}" required>
+                                    </div>
+
+                                    <div>
+                                        <label for="edit_addr_{{ hostel['hostel_id'] }}">Address</label>
+                                        <input type="text" id="edit_addr_{{ hostel['hostel_id'] }}" name="address" value="{{ hostel['address'] }}" required>
+                                    </div>
+
+                                    <div>
+                                        <label for="edit_type_{{ hostel['hostel_id'] }}">Type</label>
+                                        <select id="edit_type_{{ hostel['hostel_id'] }}" name="hostel_type" required>
+                                            <option value="Boys" {% if hostel['hostel_type'] == 'Boys' %}selected{% endif %}>Boys</option>
+                                            <option value="Girls" {% if hostel['hostel_type'] == 'Girls' %}selected{% endif %}>Girls</option>
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <button type="submit" class="btn btn-secondary">Save Changes</button>
+                                    </div>
+                                </form>
+
+                                <form method="POST" action="{{ url_for('admin_delete_hostel', hostel_id=hostel['hostel_id']) }}">
+                                    <button type="submit" class="btn-danger">Delete Hostel</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="color: #6b618b; margin: 0;">No hostels found in the database.</p>
+            {% endif %}
+        </div>
+
+        {% elif active_page == 'workers' %}
+        <!-- PAGE 3: WORKER MANAGEMENT SECTION -->
+        <div id="worker-management" class="section-card">
+            <h2 class="section-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b3ec8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                </svg>
+                Worker Management
+            </h2>
+
+            <!-- Add New Worker Form Card -->
+            <div class="admin-subcard">
+                <div class="admin-subcard-title">+ Add New Worker</div>
+                <form method="POST" action="{{ url_for('admin_add_worker') }}">
+                    <div class="admin-hostel-grid">
+                        <div>
+                            <label for="new_worker_name">Worker Name</label>
+                            <input type="text" id="new_worker_name" name="worker_name" required placeholder="e.g., Ramesh Kumar">
+                        </div>
+
+                        <div>
+                            <label for="new_worker_category">Work Category</label>
+                            <select id="new_worker_category" name="worker_category" required onchange="var box = document.getElementById('custom-worker-cat-box'); var inp = document.getElementById('custom_worker_category'); if (this.value === 'Other') { box.style.display = 'block'; inp.required = true; } else { box.style.display = 'none'; inp.required = false; inp.value = ''; }">
+                                <option value="">-- Select Category --</option>
+                                {% for cat in categories %}
+                                    <option value="{{ cat }}">{{ cat }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="new_worker_phone">Phone Number</label>
+                            <input type="text" id="new_worker_phone" name="phone_no" required placeholder="e.g., 9876543210">
+                        </div>
+
+                        <div>
+                            <label for="new_worker_address">Address</label>
+                            <input type="text" id="new_worker_address" name="address" required placeholder="e.g., Staff Quarters Block A">
+                        </div>
+                    </div>
+
+                    <div id="custom-worker-cat-box" style="display: none; margin-top: 12px;">
+                        <label for="custom_worker_category">Specify Custom Work Category</label>
+                        <input type="text" id="custom_worker_category" name="custom_worker_category" placeholder="e.g., Masonry, Painting, Lift Maintenance">
+                    </div>
+
+                    <div style="margin-top: 14px;">
+                        <button type="submit" class="btn">Add New Worker</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Search Workers by Name or Phone Number -->
+            <div class="admin-subcard">
+                <div class="admin-subcard-title">Search Maintenance Workers</div>
+                <form method="GET" action="/admin/workers">
+                    <div class="admin-worker-search-bar">
+                        <div>
+                            <label for="search_worker">Search by Worker Name or Phone Number</label>
+                            <input type="text" id="search_worker" name="search_worker" value="{{ search_worker }}" placeholder="Enter worker name or phone number...">
+                        </div>
+
+                        <div>
+                            <button type="submit" class="btn btn-secondary">Search</button>
+                        </div>
+
+                        <div>
+                            <a href="/admin/workers" class="btn btn-secondary" style="display: inline-block; text-align: center;">Reset</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Existing Workers List -->
+            {% if workers %}
+                <div class="complaint-list">
+                    {% for worker in workers %}
+                        <div class="complaint-item">
+                            <div class="complaint-item-top">
+                                <div class="complaint-main-info">
+                                    <div class="category-badge-icon" aria-hidden="true">
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <p class="complaint-title">{{ worker['worker_name'] }}</p>
+                                        <p class="complaint-meta">
+                                            Worker ID #{{ worker['worker_id'] }} &bull;
+                                            Phone: <strong>{{ worker['phone_no'] }}</strong> &bull;
+                                            Address: {{ worker['address'] }}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {% if worker['complaint_count'] > 0 %}
+                                    <span class="status-pill status-progress">{{ worker['complaint_count'] }} Complaint(s) Assigned</span>
+                                {% else %}
+                                    <span class="status-pill status-resolved">0 Assigned Complaints</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="complaint-details-row">
+                                <span class="detail-chip">
+                                    <strong>Worker Name:</strong> {{ worker['worker_name'] }}
+                                </span>
+                                <span class="detail-chip">
+                                    <strong>Phone Number:</strong> {{ worker['phone_no'] }}
+                                </span>
+                                <span class="detail-chip">
+                                    <strong>Address:</strong> {{ worker['address'] }}
+                                </span>
+                                <span class="detail-chip">
+                                    <strong>Assigned Complaints:</strong> {{ worker['complaint_count'] }}
+                                </span>
+                            </div>
+
+                            <div class="admin-edit-row">
+                                <form method="POST" action="{{ url_for('admin_edit_worker', worker_id=worker['worker_id']) }}" class="admin-edit-form">
+                                    <div>
+                                        <label for="edit_worker_name_{{ worker['worker_id'] }}">Worker Name</label>
+                                        <input type="text" id="edit_worker_name_{{ worker['worker_id'] }}" name="worker_name" value="{{ worker['worker_name'] }}" required>
+                                    </div>
+
+                                    <div>
+                                        <label for="edit_worker_cat_{{ worker['worker_id'] }}">Work Category</label>
+                                        <select id="edit_worker_cat_{{ worker['worker_id'] }}" name="worker_category">
+                                            <option value="">-- Keep Current --</option>
+                                            {% for cat in categories %}
+                                                {% if cat != 'Other' %}
+                                                    <option value="{{ cat }}">{{ cat }}</option>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label for="edit_worker_phone_{{ worker['worker_id'] }}">Phone Number</label>
+                                        <input type="text" id="edit_worker_phone_{{ worker['worker_id'] }}" name="phone_no" value="{{ worker['phone_no'] }}" required>
+                                    </div>
+
+                                    <div>
+                                        <label for="edit_worker_addr_{{ worker['worker_id'] }}">Address</label>
+                                        <input type="text" id="edit_worker_addr_{{ worker['worker_id'] }}" name="address" value="{{ worker['address'] }}" required>
+                                    </div>
+
+                                    <div>
+                                        <button type="submit" class="btn btn-secondary">Save Worker</button>
+                                    </div>
+                                </form>
+
+                                <form method="POST" action="{{ url_for('admin_delete_worker', worker_id=worker['worker_id']) }}">
+                                    <button type="submit" class="btn-danger">Delete Worker</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="color: #6b618b; margin: 0;">No workers found matching your search.</p>
+            {% endif %}
+        </div>
+
+        {% elif active_page == 'categories' %}
+        <!-- PAGE 4: COMPLAINT CATEGORIES MANAGEMENT SECTION -->
+        <div id="complaint-categories" class="section-card">
+            <h2 class="section-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b3ec8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                    <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                </svg>
+                Complaint Categories
+            </h2>
+
+            <!-- Add New Category Form Card -->
+            <div class="admin-subcard">
+                <div class="admin-subcard-title">+ Add New Category</div>
+                <form method="POST" action="{{ url_for('admin_add_category') }}">
+                    <div class="admin-category-add-bar">
+                        <div>
+                            <label for="new_category_name">Category Name</label>
+                            <input type="text" id="new_category_name" name="category_name" required placeholder="e.g., Pest Control, Carpentry, Water Cooler">
+                        </div>
+
+                        <div>
+                            <button type="submit" class="btn">Add Category</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Search Categories -->
+            <div class="admin-subcard">
+                <div class="admin-subcard-title">Search Complaint Categories</div>
+                <form method="GET" action="/admin/categories">
+                    <div class="admin-worker-search-bar">
+                        <div>
+                            <label for="search_category">Search by Category Name</label>
+                            <input type="text" id="search_category" name="search_category" value="{{ search_category }}" placeholder="Enter category name...">
+                        </div>
+
+                        <div>
+                            <button type="submit" class="btn btn-secondary">Search</button>
+                        </div>
+
+                        <div>
+                            <a href="/admin/categories" class="btn btn-secondary" style="display: inline-block; text-align: center;">Reset</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Available Categories List -->
+            {% if category_items %}
+                <div class="complaint-list">
+                    {% for item in category_items %}
+                        <div class="complaint-item">
+                            <div class="complaint-item-top">
+                                <div class="complaint-main-info">
+                                    <div class="category-badge-icon" aria-hidden="true">
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                                            <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <p class="complaint-title">{{ item['name'] }}</p>
+                                        <p class="complaint-meta">
+                                            Available in Student Complaint Form &bull;
+                                            Used by <strong>{{ item['complaint_count'] }}</strong> existing complaint(s)
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {% if item['complaint_count'] > 0 %}
+                                    <span class="status-pill status-progress">{{ item['complaint_count'] }} Complaint(s) Linked</span>
+                                {% else %}
+                                    <span class="status-pill status-resolved">0 Complaints Linked</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="admin-edit-row">
+                                <form method="POST" action="{{ url_for('admin_edit_category') }}" class="admin-category-edit-form">
+                                    <input type="hidden" name="old_name" value="{{ item['name'] }}">
+                                    <div>
+                                        <label for="edit_cat_{{ loop.index }}">Category Name</label>
+                                        <input type="text" id="edit_cat_{{ loop.index }}" name="new_name" value="{{ item['name'] }}" required>
+                                    </div>
+
+                                    <div>
+                                        <button type="submit" class="btn btn-secondary">Save Category</button>
+                                    </div>
+                                </form>
+
+                                <form method="POST" action="{{ url_for('admin_delete_category') }}">
+                                    <input type="hidden" name="category_name" value="{{ item['name'] }}">
+                                    <button type="submit" class="btn-danger">Remove Category</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="color: #6b618b; margin: 0;">No complaint categories found matching your search.</p>
+            {% endif %}
+        </div>
+
+        {% elif active_page == 'wardens' %}
+        <!-- PAGE 5: WARDEN MANAGEMENT SECTION -->
+        <div id="warden-management" class="section-card">
+            <h2 class="section-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b3ec8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <path d="M9 12l2 2 4-4"></path>
+                </svg>
+                Warden Management
+            </h2>
+
+            <!-- Add New Warden Form Card -->
+            <div class="admin-subcard">
+                <div class="admin-subcard-title">+ Add New Warden (Admin Provisioned Login)</div>
+                <form method="POST" action="{{ url_for('admin_add_warden') }}">
+                    <div class="admin-warden-add-grid">
+                        <div>
+                            <label for="new_warden_name">Warden Name</label>
+                            <input type="text" id="new_warden_name" name="warden_name" required placeholder="e.g., Dr. Kavitha Nair">
+                        </div>
+
+                        <div>
+                            <label for="new_warden_phone">Phone Number</label>
+                            <input type="text" id="new_warden_phone" name="phone_no" required placeholder="e.g., 9876501234">
+                        </div>
+
+                        <div>
+                            <label for="new_warden_address">Address</label>
+                            <input type="text" id="new_warden_address" name="address" required placeholder="e.g., Warden Quarters B-2">
+                        </div>
+
+                        <div>
+                            <label for="new_warden_hostel">Assigned Hostel</label>
+                            <select id="new_warden_hostel" name="hostel_id" required>
+                                <option value="">-- Select Hostel --</option>
+                                {% for hostel in hostels %}
+                                    <option value="{{ hostel['hostel_id'] }}">
+                                        {{ hostel['hostel_name'] }} ({{ hostel['location'] }} - {{ hostel['hostel_type'] }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="new_warden_username">Username</label>
+                            <input type="text" id="new_warden_username" name="username" required placeholder="Create warden username">
+                        </div>
+
+                        <div>
+                            <label for="new_warden_password">Password</label>
+                            <input type="password" id="new_warden_password" name="password" required placeholder="Create warden password">
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 14px;">
+                        <button type="submit" class="btn">Add New Warden</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Search Wardens -->
+            <div class="admin-subcard">
+                <div class="admin-subcard-title">Search Registered Wardens</div>
+                <form method="GET" action="/admin/wardens">
+                    <div class="admin-worker-search-bar">
+                        <div>
+                            <label for="search_warden">Search by Warden Name, Username, or Hostel</label>
+                            <input type="text" id="search_warden" name="search_warden" value="{{ search_warden }}" placeholder="Enter warden name, username, or hostel...">
+                        </div>
+
+                        <div>
+                            <button type="submit" class="btn btn-secondary">Search</button>
+                        </div>
+
+                        <div>
+                            <a href="/admin/wardens" class="btn btn-secondary" style="display: inline-block; text-align: center;">Reset</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Existing Wardens List -->
+            {% if wardens %}
+                <div class="complaint-list">
+                    {% for w in wardens %}
+                        <div class="complaint-item">
+                            <div class="complaint-item-top">
+                                <div class="complaint-main-info">
+                                    <div class="category-badge-icon" aria-hidden="true">
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                            <path d="M9 12l2 2 4-4"></path>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <p class="complaint-title">{{ w['warden_name'] }}</p>
+                                        <p class="complaint-meta">
+                                            Warden ID #{{ w['warden_id'] }} &bull;
+                                            Username: <strong>{{ w['username'] }}</strong> &bull;
+                                            Hostel: <strong>{{ w['hostel_name'] }}</strong> ({{ w['location'] }})
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <span class="status-pill status-progress">{{ w['hostel_name'] }}</span>
+                            </div>
+
+                            <div class="complaint-details-row">
+                                <span class="detail-chip">
+                                    <strong>Warden Name:</strong> {{ w['warden_name'] }}
+                                </span>
+                                <span class="detail-chip">
+                                    <strong>Phone Number:</strong> {{ w['phone_no'] }}
+                                </span>
+                                <span class="detail-chip">
+                                    <strong>Address:</strong> {{ w['address'] }}
+                                </span>
+                                <span class="detail-chip">
+                                    <strong>Username:</strong> {{ w['username'] }}
+                                </span>
+                            </div>
+
+                            <!-- Edit Warden Details Form -->
+                            <div class="admin-edit-row">
+                                <form method="POST" action="{{ url_for('admin_edit_warden', warden_id=w['warden_id']) }}" class="admin-warden-edit-form">
+                                    <div>
+                                        <label for="edit_w_name_{{ w['warden_id'] }}">Warden Name</label>
+                                        <input type="text" id="edit_w_name_{{ w['warden_id'] }}" name="warden_name" value="{{ w['warden_name'] }}" required>
+                                    </div>
+
+                                    <div>
+                                        <label for="edit_w_phone_{{ w['warden_id'] }}">Phone Number</label>
+                                        <input type="text" id="edit_w_phone_{{ w['warden_id'] }}" name="phone_no" value="{{ w['phone_no'] }}" required>
+                                    </div>
+
+                                    <div>
+                                        <label for="edit_w_addr_{{ w['warden_id'] }}">Address</label>
+                                        <input type="text" id="edit_w_addr_{{ w['warden_id'] }}" name="address" value="{{ w['address'] }}" required>
+                                    </div>
+
+                                    <div>
+                                        <label for="edit_w_hostel_{{ w['warden_id'] }}">Hostel</label>
+                                        <select id="edit_w_hostel_{{ w['warden_id'] }}" name="hostel_id" required>
+                                            {% for hostel in hostels %}
+                                                <option value="{{ hostel['hostel_id'] }}" {% if hostel['hostel_id'] == w['hostel_id'] %}selected{% endif %}>
+                                                    {{ hostel['hostel_name'] }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label for="edit_w_user_{{ w['warden_id'] }}">Username</label>
+                                        <input type="text" id="edit_w_user_{{ w['warden_id'] }}" name="username" value="{{ w['username'] }}" required>
+                                    </div>
+
+                                    <div>
+                                        <button type="submit" class="btn btn-secondary">Save Details</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- Reset Warden Password Form -->
+                            <div class="admin-edit-row">
+                                <form method="POST" action="{{ url_for('admin_reset_warden_password', warden_id=w['warden_id']) }}" class="admin-warden-password-form">
+                                    <div>
+                                        <label for="reset_w_pass_{{ w['warden_id'] }}">Reset Password for {{ w['username'] }}</label>
+                                        <input type="password" id="reset_w_pass_{{ w['warden_id'] }}" name="new_password" required placeholder="Enter new password...">
+                                    </div>
+
+                                    <div>
+                                        <button type="submit" class="btn">Reset Password</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="color: #6b618b; margin: 0;">No wardens found matching your search.</p>
+            {% endif %}
+        </div>
+
+        {% elif active_page == 'students' %}
+        <!-- PAGE 6: STUDENT MANAGEMENT SECTION (No Add Student Form - Students Register via Student Registration Page) -->
+        <div id="student-management" class="section-card">
+            <h2 class="section-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b3ec8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M22 10L12 5 2 10l10 5 10-5z"></path>
+                    <path d="M6 12.5V17c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"></path>
+                </svg>
+                Student Management
+            </h2>
+
+            <!-- Search Students Bar -->
+            <div class="admin-subcard">
+                <div class="admin-subcard-title">Search Registered Students</div>
+                <form method="GET" action="/admin/students">
+                    <div class="admin-worker-search-bar">
+                        <div>
+                            <label for="search_student">Search by Name, Admission No, Phone, Hostel, Room, or Username</label>
+                            <input type="text" id="search_student" name="search_student" value="{{ search_student }}" placeholder="Enter student name, admission number, hostel, room, or username...">
+                        </div>
+
+                        <div>
+                            <button type="submit" class="btn btn-secondary">Search</button>
+                        </div>
+
+                        <div>
+                            <a href="/admin/students" class="btn btn-secondary" style="display: inline-block; text-align: center;">Reset</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Registered Students List -->
+            {% if students %}
+                <div class="complaint-list">
+                    {% for stu in students %}
+                        <div class="complaint-item">
+                            <div class="complaint-item-top">
+                                <div class="complaint-main-info">
+                                    <div class="category-badge-icon" aria-hidden="true">
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M22 10L12 5 2 10l10 5 10-5z"></path>
+                                            <path d="M6 12.5V17c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"></path>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <p class="complaint-title">{{ stu['student_name'] }} ({{ stu['admission_no'] }})</p>
+                                        <p class="complaint-meta">
+                                            Student ID #{{ stu['student_id'] }} &bull;
+                                            Username: <strong>{{ stu['username'] }}</strong> &bull;
+                                            Hostel: <strong>{{ stu['hostel_name'] }}</strong> &bull;
+                                            Room: <strong>{{ stu['room_no'] }}</strong>
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {% if stu['complaint_count'] > 0 %}
+                                    <span class="status-pill status-progress">{{ stu['complaint_count'] }} Complaint(s) Linked</span>
+                                {% else %}
+                                    <span class="status-pill status-resolved">0 Complaints Linked</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="complaint-details-row">
+                                <span class="detail-chip">
+                                    <strong>Student Name:</strong> {{ stu['student_name'] }}
+                                </span>
+                                <span class="detail-chip">
+                                    <strong>Admission No:</strong> {{ stu['admission_no'] }}
+                                </span>
+                                <span class="detail-chip">
+                                    <strong>Phone Number:</strong> {{ stu['phone_no'] }}
+                                </span>
+                                <span class="detail-chip">
+                                    <strong>Gender:</strong> {{ stu['sex'] }}
+                                </span>
+                                <span class="detail-chip">
+                                    <strong>Semester:</strong> Semester {{ stu['semester'] }}
+                                </span>
+                                <span class="detail-chip">
+                                    <strong>Hostel:</strong> {{ stu['hostel_name'] }}
+                                </span>
+                                <span class="detail-chip">
+                                    <strong>Room Number:</strong> {{ stu['room_no'] }} ({{ stu['room_type'] }})
+                                </span>
+                                <span class="detail-chip">
+                                    <strong>Username:</strong> {{ stu['username'] }}
+                                </span>
+                            </div>
+
+                            <div class="admin-edit-row" style="justify-content: flex-end;">
+                                <form method="POST" action="{{ url_for('admin_delete_student', student_id=stu['student_id']) }}" onsubmit="return confirm('Are you sure you want to delete student {{ stu['student_name'] }} ({{ stu['admission_no'] }})?');">
+                                    <button type="submit" class="btn-danger">Delete Student</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="color: #6b618b; margin: 0;">No registered students found matching your search.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

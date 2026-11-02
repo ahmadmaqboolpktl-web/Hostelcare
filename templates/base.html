@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>HostelCare - Hostel Complaint Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <div class="navbar">
+        <div class="brand">
+            <a href="{{ url_for('home') }}" style="margin-left: 0;">HostelCare</a>
+        </div>
+        <div>
+            <a href="{{ url_for('home') }}">Home</a>
+            {% if session.get('student_logged_in') %}
+                <a href="{{ url_for('student_dashboard') }}">Student Dashboard</a>
+                <a href="{{ url_for('student_logout') }}">Student Logout ({{ session.get('student_name') }})</a>
+            {% else %}
+                <a href="{{ url_for('student_login') }}">Student Login</a>
+                <a href="{{ url_for('student_register') }}">Student Register</a>
+            {% endif %}
+
+            {% if session.get('warden_logged_in') %}
+                <a href="{{ url_for('warden_dashboard') }}">Warden Dashboard</a>
+                <a href="{{ url_for('warden_logout') }}">Warden Logout ({{ session.get('warden_name') }})</a>
+            {% else %}
+                <a href="{{ url_for('warden_login') }}">Warden Login</a>
+            {% endif %}
+
+            {% if session.get('admin_logged_in') %}
+                <a href="{{ url_for('admin_dashboard') }}">Admin Dashboard</a>
+                <a href="{{ url_for('admin_logout') }}">Admin Logout ({{ session.get('admin_username') }})</a>
+            {% else %}
+                <a href="{{ url_for('admin_login') }}">Admin Login</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <div class="container">
+        <!-- Display Flash Messages (Success / Error notifications) -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Page-Specific Content goes here -->
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>
