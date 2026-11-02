@@ -91,3 +91,11 @@ CREATE TABLE Complaint (
     FOREIGN KEY (student_id) REFERENCES Student (student_id),
     FOREIGN KEY (worker_id) REFERENCES Worker (worker_id)
 );
+
+-- 7. High-Performance B-Tree Indexes for Foreign Keys & Status Filters
+CREATE INDEX IF NOT EXISTS idx_complaint_student ON Complaint (student_id);
+CREATE INDEX IF NOT EXISTS idx_complaint_worker ON Complaint (worker_id);
+CREATE INDEX IF NOT EXISTS idx_complaint_status ON Complaint (status);
+CREATE INDEX IF NOT EXISTS idx_room_hostel ON Room (hostel_id);
+CREATE INDEX IF NOT EXISTS idx_student_room ON Student (room_id);
+CREATE INDEX IF NOT EXISTS idx_warden_hostel ON Warden (hostel_id);

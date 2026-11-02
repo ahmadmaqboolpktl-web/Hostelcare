@@ -90,23 +90,39 @@ COMPLAINT_CATEGORIES = [
 ]
 
 
+_database_ready = False
+
 def ensure_database_initialized():
     """
     Safely ensures that hostelcare.db and its 6 tables exist when the app starts
     (for example, on Render or Vercel where hostelcare.db is excluded from Git).
-    Does NOT overwrite or modify an existing database.
+    Uses an in-memory flag to skip redundant checks on warm serverless containers.
     """
+    global _database_ready
+    if _database_ready:
+        return
+
     db_path = get_database_path()
     if not os.path.exists(db_path):
         from init_db import create_database
 
         create_database()
+        _database_ready = True
         return
 
     connection = sqlite3.connect(db_path)
     table_check = connection.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='Hostel';"
     ).fetchone()
+
+    # Ensure high-performance B-Tree indexes exist for sub-millisecond query execution
+    connection.execute("CREATE INDEX IF NOT EXISTS idx_complaint_student ON Complaint (student_id);")
+    connection.execute("CREATE INDEX IF NOT EXISTS idx_complaint_worker ON Complaint (worker_id);")
+    connection.execute("CREATE INDEX IF NOT EXISTS idx_complaint_status ON Complaint (status);")
+    connection.execute("CREATE INDEX IF NOT EXISTS idx_room_hostel ON Room (hostel_id);")
+    connection.execute("CREATE INDEX IF NOT EXISTS idx_student_room ON Student (room_id);")
+    connection.execute("CREATE INDEX IF NOT EXISTS idx_warden_hostel ON Warden (hostel_id);")
+    connection.commit()
     connection.close()
 
     if table_check is None:
@@ -114,19 +130,30 @@ def ensure_database_initialized():
 
         create_database()
 
+    _database_ready = True
+
 
 ensure_database_initialized()
 
 
 def get_db_connection():
     """
-    Opens a connection to the SQLite database.
-    Sets row_factory to sqlite3.Row so we can access columns by name (like row['student_name']).
-    Enables PRAGMA foreign_keys = ON to enforce foreign key relationships.
+    Opens a high-performance tuned connection to the SQLite database.
+    Sets row_factory to sqlite3.Row so columns can be accessed by name.
+    Configures SQLite PRAGMAs:
+    - foreign_keys = ON: enforce referential integrity
+    - journal_mode = WAL: concurrent reads/writes without lock waits
+    - synchronous = NORMAL: fast disk writes
+    - temp_store = MEMORY: memory-backed temp index sorting
+    - cache_size = -32000: 32MB RAM page cache
     """
-    connection = sqlite3.connect(get_database_path())
+    connection = sqlite3.connect(get_database_path(), timeout=10.0)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON;")
+    connection.execute("PRAGMA journal_mode = WAL;")
+    connection.execute("PRAGMA synchronous = NORMAL;")
+    connection.execute("PRAGMA temp_store = MEMORY;")
+    connection.execute("PRAGMA cache_size = -32000;")
     return connection
 
 
@@ -958,14 +985,20 @@ def _clean_credential(val):
     return val
 
 
+_cached_admin_creds = None
+
 def get_configured_admin_credentials():
     """
     Reads ADMIN_USERNAME and ADMIN_PASSWORD dynamically from:
-    1. Current process environment variables ($env:ADMIN_USERNAME / $env:ADMIN_PASSWORD / Render)
-    2. Local .env file (reloaded dynamically)
-    3. Windows User / Machine environment variables (via winreg on Windows)
-       so setting variables in another PowerShell window or User profile is recognised.
+    1. In-memory cache (for instant sub-millisecond retrieval on warm containers)
+    2. Current process environment variables ($env:ADMIN_USERNAME / $env:ADMIN_PASSWORD / Render)
+    3. Local .env file (reloaded dynamically)
+    4. Windows User / Machine environment variables (via winreg on Windows)
     """
+    global _cached_admin_creds
+    if _cached_admin_creds is not None:
+        return _cached_admin_creds
+
     load_dotenv(override=True)
     admin_user = _clean_credential(os.environ.get("ADMIN_USERNAME", ""))
     admin_pass = _clean_credential(os.environ.get("ADMIN_PASSWORD", ""))
@@ -994,6 +1027,7 @@ def get_configured_admin_credentials():
     if not admin_pass:
         admin_pass = "admin123"
 
+    _cached_admin_creds = (admin_user, admin_pass)
     return admin_user, admin_pass
 
 
