@@ -1,7 +1,11 @@
 {
   "rewrites": [
     {
-      "source": "/((?!static/).*)",
+      "source": "/static/(.*)",
+      "destination": "/static/$1"
+    },
+    {
+      "source": "/(.*)",
       "destination": "/api/index?__vercel_path=/$1"
     }
   ]
