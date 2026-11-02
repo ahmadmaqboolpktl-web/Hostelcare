@@ -23,7 +23,20 @@ app.secret_key = (
     or "hostelcare_dev_fallback_secret_key"
 )
 
-DATABASE_NAME = "hostelcare.db"
+def get_database_path():
+    """
+    Returns the database path:
+    - Uses /tmp in serverless environments (Vercel / AWS Lambda) where project folder is read-only.
+    - Uses local project directory for local development and persistent servers.
+    """
+    if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+        import tempfile
+
+        return os.path.join(tempfile.gettempdir(), "hostelcare.db")
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "hostelcare.db")
+
+
+DATABASE_NAME = get_database_path()
 
 # Initial complaint categories managed via the Admin Portal
 COMPLAINT_CATEGORIES = [
@@ -39,16 +52,17 @@ COMPLAINT_CATEGORIES = [
 def ensure_database_initialized():
     """
     Safely ensures that hostelcare.db and its 6 tables exist when the app starts
-    (for example, on Render where hostelcare.db is excluded from Git).
+    (for example, on Render or Vercel where hostelcare.db is excluded from Git).
     Does NOT overwrite or modify an existing database.
     """
-    if not os.path.exists(DATABASE_NAME):
+    db_path = get_database_path()
+    if not os.path.exists(db_path):
         from init_db import create_database
 
         create_database()
         return
 
-    connection = sqlite3.connect(DATABASE_NAME)
+    connection = sqlite3.connect(db_path)
     table_check = connection.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='Hostel';"
     ).fetchone()
@@ -69,7 +83,7 @@ def get_db_connection():
     Sets row_factory to sqlite3.Row so we can access columns by name (like row['student_name']).
     Enables PRAGMA foreign_keys = ON to enforce foreign key relationships.
     """
-    connection = sqlite3.connect(DATABASE_NAME)
+    connection = sqlite3.connect(get_database_path())
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON;")
     return connection

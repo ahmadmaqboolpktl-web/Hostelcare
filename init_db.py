@@ -6,11 +6,25 @@ runs schema.sql to create all 6 tables, and inserts initial sample
 records for Hostels, Rooms, Workers, and Warden accounts.
 """
 
+import os
 import sqlite3
+import tempfile
 from werkzeug.security import generate_password_hash
 
-DATABASE_NAME = "hostelcare.db"
-SCHEMA_FILE = "schema.sql"
+
+def get_database_path():
+    """
+    Returns the database path:
+    - Uses /tmp in serverless environments (Vercel / AWS Lambda) where project folder is read-only.
+    - Uses local project directory for local development and persistent servers.
+    """
+    if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+        return os.path.join(tempfile.gettempdir(), "hostelcare.db")
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "hostelcare.db")
+
+
+DATABASE_NAME = get_database_path()
+SCHEMA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema.sql")
 
 
 def create_database():
